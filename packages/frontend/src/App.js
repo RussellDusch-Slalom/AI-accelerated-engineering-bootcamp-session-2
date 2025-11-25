@@ -2,28 +2,29 @@ import React, { useState, useEffect } from 'react';
 import './App.css';
 
 function App() {
-  const [data, setData] = useState([]);
+  const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [newItem, setNewItem] = useState('');
+  const [newTaskName, setNewTaskName] = useState('');
+  const [newTaskDueDate, setNewTaskDueDate] = useState('');
 
   useEffect(() => {
-    fetchData();
+    fetchTasks();
   }, []);
 
-  const fetchData = async () => {
+  const fetchTasks = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/items');
+      const response = await fetch('/api/tasks');
       if (!response.ok) {
         throw new Error('Network response was not ok');
       }
       const result = await response.json();
-      setData(result);
+      setTasks(result);
       setError(null);
     } catch (err) {
-      setError('Failed to fetch data: ' + err.message);
-      console.error('Error fetching data:', err);
+      setError('Failed to fetch tasks: ' + err.message);
+      console.error('Error fetching tasks:', err);
     } finally {
       setLoading(false);
     }
@@ -31,45 +32,46 @@ function App() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!newItem.trim()) return;
+    if (!newTaskName.trim()) return;
 
     try {
-      const response = await fetch('/api/items', {
+      const response = await fetch('/api/tasks', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ name: newItem }),
+        body: JSON.stringify({ name: newTaskName, due_date: newTaskDueDate || null }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to add item');
+        throw new Error('Failed to add task');
       }
 
       const result = await response.json();
-      setData([...data, result]);
-      setNewItem('');
+      setTasks([...tasks, result]);
+      setNewTaskName('');
+      setNewTaskDueDate('');
     } catch (err) {
-      setError('Error adding item: ' + err.message);
-      console.error('Error adding item:', err);
+      setError('Error adding task: ' + err.message);
+      console.error('Error adding task:', err);
     }
   };
 
-  const handleDelete = async (itemId) => {
+  const handleDelete = async (taskId) => {
     try {
-      const response = await fetch(`/api/items/${itemId}`, {
+      const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'DELETE',
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete item');
+        throw new Error('Failed to delete task');
       }
 
-      setData(data.filter(item => item.id !== itemId));
+      setTasks(tasks.filter(task => task.id !== taskId));
       setError(null);
     } catch (err) {
-      setError('Error deleting item: ' + err.message);
-      console.error('Error deleting item:', err);
+      setError('Error deleting task: ' + err.message);
+      console.error('Error deleting task:', err);
     }
   };
 
@@ -81,31 +83,46 @@ function App() {
       </header>
 
       <main>
-        <section className="add-item-section">
-          <h2>Add New Item</h2>
+        <section className="add-task-section">
+          <h2>Add New Task</h2>
           <form onSubmit={handleSubmit}>
             <input
               type="text"
-              value={newItem}
-              onChange={(e) => setNewItem(e.target.value)}
-              placeholder="Enter item name"
+              value={newTaskName}
+              onChange={(e) => setNewTaskName(e.target.value)}
+              placeholder="Enter task name"
+              required
             />
-            <button type="submit">Add Item</button>
+            <input
+              type="date"
+              value={newTaskDueDate}
+              onChange={(e) => setNewTaskDueDate(e.target.value)}
+              placeholder="Due date"
+            />
+            <button type="submit">Add Task</button>
           </form>
         </section>
 
-        <section className="items-section">
-          <h2>Items from Database</h2>
+        <section className="tasks-section">
+          <h2>Tasks from Database</h2>
           {loading && <p>Loading data...</p>}
           {error && <p className="error">{error}</p>}
           {!loading && !error && (
             <ul>
-              {data.length > 0 ? (
-                data.map((item) => (
-                  <li key={item.id}>
-                    <span>{item.name}</span>
-                    <button 
-                      onClick={() => handleDelete(item.id)}
+              {tasks.length > 0 ? (
+                tasks.map((task) => (
+                  <li key={task.id}>
+                    <span>{task.name}</span>
+                    {task.due_date && (
+                      <span style={{ marginLeft: '8px', color: '#0066CC' }}>
+                        Due: {task.due_date}
+                      </span>
+                    )}
+                    <span style={{ marginLeft: '8px', color: '#495057', fontSize: '12px' }}>
+                      Entered: {task.created_at}
+                    </span>
+                    <button
+                      onClick={() => handleDelete(task.id)}
                       className="delete-btn"
                       type="button"
                     >
@@ -114,7 +131,7 @@ function App() {
                   </li>
                 ))
               ) : (
-                <p>No items found. Add some!</p>
+                <p>No tasks found. Add some!</p>
               )}
             </ul>
           )}
